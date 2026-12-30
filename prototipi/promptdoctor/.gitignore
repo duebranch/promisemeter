@@ -1,0 +1,5 @@
+/PromptDoctor.html
+/extension/popup.html
+/extension/popup.js
+/node_modules/
+.env*

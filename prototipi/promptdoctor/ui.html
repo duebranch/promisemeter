@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PromptDoctor · Revisione locale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#172e2b;font:15px/1.5 system-ui,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:24px 4%}header,.row,.tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #daded6}b.logo{font-size:21px;letter-spacing:-.8px;display:flex;gap:10px;align-items:center}
+svg{background:#075e50;border-radius:10px}small,.muted{color:#536762;font-size:13px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.15;letter-spacing:-1.6px;margin:12px 0}
+p{margin:6px 0 20px}button{font:600 14px system-ui;cursor:pointer;padding:11px 16px;border:1px solid #ccd7d3;background:white;color:#11463e;border-radius:9px}
+button:hover{background:#ecf5f0}button:disabled{opacity:.55;cursor:default}
+.primary{background:#086451;color:white;border-color:#086451}.primary:hover{background:#10493d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+section{min-width:0;background:white;box-shadow:0 4px 12px #16332506;border:1px solid #dde3dc;border-radius:18px;padding:22px}
+label,h2{display:block;font-size:16px;font-weight:650;margin:0 0 12px}
+.folder{padding:14px;background:#eff5f1;border-radius:11px;margin-bottom:24px}
+textarea{width:100%;resize:vertical;min-height:260px;padding:14px;border:1px solid #ced9d4;border-radius:10px;font:15px/1.65 Consolas,monospace;color:inherit;margin-bottom:10px}
+:focus-visible{outline:3px solid #59b6a3;outline-offset:2px}.tabs{justify-content:flex-start;border-bottom:1px solid #e3e7e4;margin-bottom:12px}
+.tabs button{border:0;border-radius:0;color:#62706e;padding:10px 6px}.tabs .on{color:#075e50;border-bottom:3px solid}
+article{border-bottom:1px solid #e7ece8;padding:12px 0;overflow-wrap:anywhere}article div{font-size:14px;margin:5px 0}
+article b:before{content:'◆';color:#b16b11;margin-right:8px;font-size:12px}.stop b:before{color:#c03630}.hint b:before{color:#12806e}
+#report{max-height:460px;overflow:auto}#project{overflow-wrap:anywhere}.badge{color:#146550;background:#e2f1e8;border-radius:20px;padding:6px 12px;font-size:13px}
+footer{padding:20px 2px}#draft{height:360px}.empty{padding:55px 15px;text-align:center;color:#607471}
+@media(max-width:780px){.grid{grid-template-columns:1fr}section{padding:16px}}
+
+select{font:600 14px system-ui;color:#075e50;border:1px solid #ccd7d3;padding:10px;border-radius:9px;background:white}
+[hidden]{display:none!important}.popup{width:430px}.popup header,.popup main{padding:10px 15px}.popup h1,.popup #intro,.popup #projectBox,.popup footer,.popup label,.popup #openChat{display:none}.popup .grid{grid-template-columns:1fr;margin-top:8px;gap:8px}.popup section{padding:10px 13px}.popup textarea{min-height:88px;height:104px;font-size:13px}.popup #draft{height:170px}.popup #report{max-height:160px}.popup .empty{padding:12px}.popup button{font-size:13px;padding:8px}.popup .tabs{margin-bottom:5px}.popup article{padding:7px 0}
+</style>
+<header><b class="logo"><svg width="35" height="35" viewBox="0 0 36 36"><path d="M5 18h7l4-9 5 18 4-9h6" fill="none" stroke="#bcf9cd" stroke-width="2.6" stroke-linejoin="round"/></svg>PromptDoctor</b><span class="badge">● &nbsp; Analisi locale · v0.2</span></header>
+<main><h1>Controlla il prompt prima di inviarlo.</h1>
+<div class="row" id="intro"><select id="target" aria-label="Destinazione"><option>ChatGPT</option><option>Claude Code</option></select><button id="sample">Carica esempio</button></div>
+<div class="grid"><section><div id="projectBox"><h2>Progetto <small id="optional">· facoltativo</small></h2>
+<div class="row folder"><div><strong id="project">Nessuna cartella</strong><br><small id="meta">Puoi analizzare anche il solo testo</small></div><button id="choose">Scegli cartella</button></div>
+<input hidden id="dir" type="file" webkitdirectory multiple><button id="detach" hidden>Rimuovi cartella</button></div><div class="row" id="capture" hidden><button id="read">Leggi bozza da ChatGPT</button><small id="status" role="status"></small></div>
+<label for="prompt">La tua richiesta</label>
+<textarea spellcheck="false" maxlength="32000" id="prompt" placeholder="Es. Aggiungi il login in src/Login.tsx usando Vue e axios…"></textarea>
+<div class="row"><small id="count"></small><button class="primary" id="run">Analizza prompt →</button></div></section>
+<section><div class="tabs"><button class="on" id="checks">Diagnosi</button><button id="rewrite" disabled>Bozza per ChatGPT</button></div>
+<div id="report" aria-live="polite"></div><div id="output" hidden><p class="muted">Risolvi eventuali conflitti prima dell’invio. Puoi modificare la bozza qui sotto.</p><textarea id="draft" aria-label="Bozza modificabile"></textarea><div class="row"><small id="total"></small><button class="primary" id="copy">Copia bozza</button><button id="openChat">Apri ChatGPT ↗</button></div></div></section></div>
+<footer class="muted">Analisi locale. La bozza può contenere nomi e percorsi del progetto. Copiala e incollala manualmente nella chat. Analisi basata su regole, con stima di 1 token ogni 4 caratteri. Per aggiornare i file seleziona di nuovo la cartella.</footer></main>
+<script>
+/* ENGINE */
+const $=id=>document.getElementById(id)
+let current=null
+const chat=()=>$('target').value==='ChatGPT'
+$('openChat').onclick=()=>window.open('https://chatgpt.com/','_blank','noopener,noreferrer')
+function mode(){
+ $('optional').hidden=!chat()
+ $('rewrite').textContent='Bozza per '+$('target').value
+ $('openChat').hidden=!chat()
+ if(!current)$('meta').textContent=chat()?'Puoi analizzare anche il solo testo':'Seleziona la radice del progetto'
+ reset()
+}
+$('target').onchange=mode
+$('detach').onclick=()=>{current=null;$('project').textContent='Nessuna cartella';$('detach').hidden=true;mode()}
+if(globalThis.chrome?.runtime?.id){
+ document.body.classList.add('popup');$('capture').hidden=false
+ $('read').onclick=async()=>{
+   $('status').textContent=''
+   try{
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+    if(new URL(tab.url).origin!=='https://chatgpt.com')throw Error()
+    const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readComposer})
+    if(!result?.trim())throw Error()
+    if(result.length>32000){$('status').textContent='Oltre 32.000 caratteri. Incolla un estratto.';return}
+    $('prompt').value=result;run()
+   }catch{$('status').textContent='Bozza non rilevata. Incolla qui il testo.'}
+ }
+}
+function tab(draft){
+ $('output').hidden=!draft;$('report').hidden=draft
+ $('checks').classList.toggle('on',!draft);$('rewrite').classList.toggle('on',draft)
+}
+function reset(){
+ tab(false);$('rewrite').disabled=true;$('draft').value='';$('checks').textContent='Diagnosi'
+ $('report').className='empty';$('report').textContent='Scrivi o incolla una richiesta, poi premi Analizza prompt.'
+ $('count').textContent='≈ '+Math.ceil($('prompt').value.length/4)+' token'
+}
+function select(p){
+ $('detach').hidden=false;current=p; $('project').textContent=p.name
+ $('meta').textContent=p.files.length+' file · '+(p.partial?'scansione parziale':'indice locale')
+ reset()
+}
+$('choose').onclick=()=>$('dir').click()
+$('dir').onchange=async e=>{
+ const list=Array.from(e.target.files); if(!list.length)return
+ $('choose').disabled=$('sample').disabled=$('run').disabled=true
+ reset();$('meta').textContent='Lettura in corso…'
+ try{
+ const p=await collect(list.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size,read:()=>f.text()})))
+ select({...p,name:list[0].webkitRelativePath.split('/')[0]})
+ }catch{$('detach').click();$('meta').textContent='Errore di lettura. Riprova.'}
+ finally{$('dir').value='';$('choose').disabled=$('sample').disabled=$('run').disabled=false}
+}
+$('sample').onclick=()=>{$('prompt').value=demo.prompt;select(demo);run()}
+$('prompt').oninput=reset
+$('checks').onclick=()=>tab(false);$('rewrite').onclick=()=>tab(true)
+$('draft').oninput=()=>{$('total').textContent='≈ '+Math.ceil($('draft').value.length/4)+' token';$('copy').textContent='Copia bozza'}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('draft').value);$('copy').textContent='Copiata ✓'}catch{$('draft').select();$('copy').textContent='Premi Ctrl+C'}}
+function run(){
+ reset()
+ const out=$('report')
+ if(!current&&!chat()){out.textContent='Scegli prima una cartella o carica l’esempio.';return}
+ try{
+ const r=(chat()?forChatGPT:analyze)($('prompt').value,current)
+ out.className='';out.textContent=''
+ const line=document.createElement('small')
+ line.textContent=!current?"Solo testo · codice e allegati non verificati":(r.stack.join(' · ')||(r.manifest?'Stack non riconosciuto':'package.json mancante o non leggibile'))+(r.partial?' · Risultati parziali':'')
+ out.append(line)
+ $('checks').textContent='Diagnosi ('+r.issues.length+')'
+ if(!r.issues.length)out.append(document.createElement('p'),'Nessun problema rilevato dalle regole disponibili.')
+ for(const i of r.issues){
+ const card=document.createElement('article');card.className=i.level
+ for(const [tag,value] of [['b',i.title],['div',i.detail],['small',i.action]]){
+ const el=document.createElement(tag);el.textContent=value;card.append(el)}
+ out.append(card)
+ }
+ $('rewrite').disabled=false;$('draft').value=r.improved;$('draft').oninput()
+ }catch(e){out.textContent=e.message}
+}
+$('run').onclick=run;mode()
+</script></html>

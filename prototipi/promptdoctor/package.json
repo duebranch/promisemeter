@@ -1,0 +1,16 @@
+{
+  "name": "promptdoctor-local",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "promptdoctor": "cli.js"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none",
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=22.8"
+  }
+}
