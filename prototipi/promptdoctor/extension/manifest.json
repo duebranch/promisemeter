@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "PromptDoctor per ChatGPT",
+  "version": "0.2.0",
+  "description": "Controlla la bozza aperta in ChatGPT su richiesta. Nessun invio automatico.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Controlla la bozza con PromptDoctor"
+  }
+}
